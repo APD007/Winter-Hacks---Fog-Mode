@@ -11,7 +11,9 @@
   "scripts": {
     "test:engine": "npm test --workspace=@fogmode/engine",
     "build:web": "npm run build --workspace=@fogmode/web",
-    "validate:infra": "sam validate --template infra/template.yaml",
+    "typecheck": "tsc --noEmit -p packages/engine/tsconfig.json && tsc --noEmit -p infra/tsconfig.json",
+    "validate:infra": "sam validate --template infra/template.yaml --lint",
+    "build:infra": "sam build --template infra/template.yaml",
     "deploy": "sam deploy --template-file infra/template.yaml --stack-name fog-mode --capabilities CAPABILITY_IAM --region ap-south-1"
   },
   "devDependencies": {}

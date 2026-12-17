@@ -2,14 +2,16 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 
 Description: >
-  Fog Mode — Train connection alert system. Serverless stack in ap-south-1.
-  Uses EventBridge, Lambda, DynamoDB, SNS, API Gateway. No VPC, no RDS, no EC2.
+  Fog Mode — Train connection alert system. Serverless stack in ap-south-1 (Mumbai).
+  Uses EventBridge (scheduled rule + custom bus), Lambda (nodejs24.x), DynamoDB (PAY_PER_REQUEST + TTL),
+  SNS (Email subscriptions + per-journey FilterPolicy), API Gateway HTTP API v2, Amplify Hosting.
+  Zero NAT Gateways, no VPC-attached Lambdas, no RDS, no EC2.
 
 Globals:
   Function:
     Timeout: 30
     MemorySize: 128
-    Runtime: nodejs20.x
+    Runtime: nodejs24.x
     Architectures:
       - x86_64
 
@@ -20,6 +22,13 @@ Parameters:
     AllowedPattern: ".+@.+\\..+"
 
 Resources:
+  # --- EventBridge custom bus (for future rail-feed adapters) ---
+  FogModeEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: fog-mode-events
+
+  # --- DynamoDB: evaluation history with TTL on telemetry snapshots ---
   FogModeTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -40,22 +49,34 @@ Resources:
               KeyType: HASH
           Projection:
             ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: false
 
+  # --- SNS topic for alerts ---
   FogModeTopic:
     Type: AWS::SNS::Topic
     Properties:
       TopicName: fog-mode-alerts
       DisplayName: Fog Mode alerts
 
+  # --- SNS email subscription with per-journey FilterPolicy ---
+  # Each user/journey gets their own subscription filtered by journeyId.
+  # The Lambda publishes with MessageAttributes.journeyId so SNS delivers
+  # only to subscribers whose filter matches.
   FogModeEmailSubscription:
     Type: AWS::SNS::Subscription
     Properties:
       TopicArn: !Ref FogModeTopic
       Protocol: email
       Endpoint: !Ref SnsEmailSubscription
+      FilterPolicy:
+        journeyId:
+          - "demo-journey-ndls-aga-jai"
 
+  # --- Lambda: evaluate connection risk (scheduled by EventBridge) ---
   EvaluateConnectionFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -66,12 +87,17 @@ Resources:
         Variables:
           TABLE_NAME: !Ref FogModeTable
           TOPIC_ARN: !Ref FogModeTopic
+          EVENT_BUS_NAME: !Ref FogModeEventBus
+          JOURNEY_ID: "demo-journey-ndls-aga-jai"
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FogModeTable
         - SNSPublishMessagePolicy:
             TopicArn: !Ref FogModeTopic
+        - EventBridgePutEventsPolicy:
+            EventBusName: !Ref FogModeEventBus
 
+  # --- EventBridge scheduled rule on the custom bus ---
   EvaluateConnectionSchedule:
     Type: AWS::Events::Rule
     Properties:
@@ -79,6 +105,7 @@ Resources:
       Description: Triggers connection risk evaluation every 5 minutes
       ScheduleExpression: rate(5 minutes)
       State: ENABLED
+      EventBusName: !Ref FogModeEventBus
       Targets:
         - Arn: !GetAtt EvaluateConnectionFunction.Arn
           Id: FogModeScheduleTarget
@@ -91,12 +118,15 @@ Resources:
       Principal: events.amazonaws.com
       SourceArn: !GetAtt EvaluateConnectionSchedule.Arn
 
+  # --- API Gateway HTTP API v2 ---
   FogModeHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       Name: fog-mode-api
-      Description: HTTP API for Fog Mode frontend to read latest evaluation state
+      Description: HTTP API v2 for the React frontend to read latest evaluation state
+      ProtocolVersion: "2.0"
 
+  # --- Lambda: read latest evaluation from DynamoDB ---
   GetEvaluationFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -110,12 +140,34 @@ Resources:
         - DynamoDBReadPolicy:
             TableName: !Ref FogModeTable
 
-  FogModeHttpApiGetRoute:
-    Type: AWS::Serverless::HttpApi
+  # --- Amplify Hosting for /web ---
+  FogModeAmplifyApp:
+    Type: AWS::Amplify::App
     Properties:
-      Name: fog-mode-api-get
-    # Note: Route wiring is added post-deploy via SAM CLI or can be explicit
-    # with AWS::ApiGatewayV2::Route resources if needed. Keeping minimal for hackathon.
+      Name: fog-mode-web
+      Repository: https://github.com/APD007/Winter-Hacks---Fog-Mode
+      BranchConfigurations:
+        - Branch: main
+          BuildSpec: |
+            version: 1
+            frontend:
+              phases:
+                build:
+                  commands:
+                    - cd /web
+                    - npm install
+                    - npm run build
+              artifacts:
+                baseDirectory: /web/dist
+              cache:
+                paths:
+                  - /web/node_modules/**/*
+
+  FogModeAmplifyBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt FogModeAmplifyApp.AppId
+      BranchName: main
 
 Outputs:
   TableName:
@@ -124,6 +176,9 @@ Outputs:
   TopicArn:
     Description: SNS topic ARN
     Value: !Ref FogModeTopic
+  EventBusName:
+    Description: EventBridge custom bus name
+    Value: !Ref FogModeEventBus
   HttpApiUrl:
-    Description: HTTP API endpoint URL
+    Description: HTTP API v2 endpoint URL
     Value: !Sub "https://${FogModeHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
