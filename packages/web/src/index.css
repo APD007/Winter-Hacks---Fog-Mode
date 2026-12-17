@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: 240 248 255;
+    --panel: 255 255 255;
+    --accent: 30 58 138;
+    --danger: 220 38 38;
+    --warning: 245 158 11;
+    --safe: 34 197 94;
+  }
+
+  body {
+    background-color: rgb(var(--bg));
+    color: #1e293b;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+  }
+}
+
+.sim-banner {
+  background-color: rgb(var(--warning));
+  color: #fff3cd;
+}
+
+.badge-safe {
+  background-color: rgb(var(--safe));
+}
+
+.badge-at-risk {
+  background-color: rgb(var(--warning));
+}
+
+.badge-missed {
+  background-color: rgb(var(--danger));
+}

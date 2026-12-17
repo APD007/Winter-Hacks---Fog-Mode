@@ -1,0 +1,6 @@
+{
+  "name": "infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS SAM infrastructure for Fog Mode (ap-south-1, serverless only)"
+}

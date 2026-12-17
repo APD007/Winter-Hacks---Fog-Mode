@@ -1,0 +1,18 @@
+{
+  "name": "@fogmode/monorepo",
+  "private": true,
+  "description": "Fog Mode — Winter Hacks 2026 (Bharat Builds Tour). Train connection alert system on AWS serverless.",
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/engine",
+    "packages/web",
+    "infra"
+  ],
+  "scripts": {
+    "test:engine": "npm test --workspace=@fogmode/engine",
+    "build:web": "npm run build --workspace=@fogmode/web",
+    "validate:infra": "sam validate --template infra/template.yaml",
+    "deploy": "sam deploy --template-file infra/template.yaml --stack-name fog-mode --capabilities CAPABILITY_IAM --region ap-south-1"
+  },
+  "devDependencies": {}
+}
