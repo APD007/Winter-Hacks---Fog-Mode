@@ -1,7 +1,6 @@
 {
   "name": "@fogmode/monorepo",
   "private": true,
-  "description": "Fog Mode — Winter Hacks 2026 (Bharat Builds Tour). Train connection alert system on AWS serverless.",
   "version": "0.1.0",
   "workspaces": [
     "packages/engine",
@@ -10,11 +9,10 @@
   ],
   "scripts": {
     "test:engine": "npm test --workspace=@fogmode/engine",
-    "build:web": "npm run build --workspace=@fogmode/web",
-    "typecheck": "tsc --noEmit -p packages/engine/tsconfig.json && tsc --noEmit -p infra/tsconfig.json",
-    "validate:infra": "sam validate --template infra/template.yaml --lint",
-    "build:infra": "sam build --template infra/template.yaml",
-    "deploy": "sam deploy --template-file infra/template.yaml --stack-name fog-mode --capabilities CAPABILITY_IAM --region ap-south-1"
+    "typecheck": "tsc --noEmit -p packages/engine/tsconfig.json",
+    "build:engine": "npm run build --workspace=@fogmode/engine"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
 }

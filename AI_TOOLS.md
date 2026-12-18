@@ -2,7 +2,8 @@
 
 | Date | Tool | Usage | Files affected |
 |------|------|-------|----------------|
-| 2026-12-18 | Claude Code | Project planning, monorepo scaffold, SAM template, React dashboard, engine logic, test scaffolding | All files in repo |
+| 2026-12-18 | Claude Code | Project planning, monorepo scaffold | Root package.json, .gitignore, tsconfig.base.json, README.md |
+| 2026-12-18 | Claude Code | Milestone 1 — Engine core implementation | packages/engine/src/* (types, corridors, uncertainty, buffer, hysteresis, fallback, simulator, index), packages/engine/__tests__/engine.test.ts, packages/engine/package.json, packages/engine/tsconfig.json, packages/engine/vitest.config.ts |
 
 ## Simulated vs live data
 

@@ -1,6 +1,6 @@
 {
-  "name": "infra",
+  "name": "@fogmode/infra",
   "version": "0.1.0",
   "private": true,
-  "description": "AWS SAM infrastructure for Fog Mode (ap-south-1, serverless only)"
+  "description": "Fog Mode AWS SAM infra placeholder (Milestone 1: not yet implemented)"
 }
